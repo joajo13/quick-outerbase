@@ -22,8 +22,34 @@ const config: Config = {
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
 const overrideJestConfig = async (): Promise<Config> => {
   const c: Config = await createJestConfig(config)();
+  // estree-walker@3 solo expone "import" en su exports map (sin condición
+  // "require"), asi que el resolver de Jest no lo encuentra aunque este en
+  // transformIgnorePatterns. Lo apuntamos directo al archivo fuente.
+  c.moduleNameMapper = {
+    ...c.moduleNameMapper,
+    "^estree-walker$": "<rootDir>/node_modules/estree-walker/src/index.js",
+  };
+  // La constelación de @mdx-js/mdx (unified/micromark/mdast/hast/estree) es ESM
+  // puro; hay que transpilarla con SWC en Jest. Usamos prefijos con wildcard
+  // para cubrir la familia sin enumerar cada paquete transitivo.
   c.transformIgnorePatterns = [
-    "/node_modules/(?!(lucia)|(oslo)|(arctic)|(@lucia-auth)|(@t3-oss))",
+    "/node_modules/(?!(" +
+      [
+        "lucia", "oslo", "arctic", "@lucia-auth", "@t3-oss",
+        "@mdx-js/.*", "unified", "unist-util-.*", "mdast-util-.*", "mdast",
+        "micromark.*", "remark-.*", "rehype-.*", "hast-util-.*", "hastscript",
+        "vfile.*", "estree-util-.*", "property-information",
+        "space-separated-tokens", "comma-separated-tokens",
+        "decode-named-character-reference", "character-entities.*",
+        "bail", "trough", "is-plain-obj", "zwitch", "devlop", "ccount",
+        "escape-string-regexp", "markdown-table", "longest-streak",
+        "stringify-entities", "html-void-elements", "html-url-attributes",
+        "markdown-extensions", "recma-.*", "esast-util-.*", "estree-walker",
+        "is-alphabetical", "is-alphanumerical", "is-decimal", "is-hexadecimal",
+        "parse-entities", "character-reference-invalid",
+        "collapse-white-space", "trim-lines", "@ungap/structured-clone",
+      ].join("|") +
+      "))",
   ];
   return c;
 };
