@@ -348,7 +348,11 @@ git commit -m "feat(ai): sanitizador del AST de MDX (sin JS ejecutable del model
 **Files:**
 - Create: `src/components/gui/tabs/chat-mdx/sql-code-block.tsx`
 - Create: `src/components/gui/tabs/chat-mdx/mdx-catalog.tsx`
-- Modify: `src/components/gui/tabs/chat-tab.tsx` (retirar `CodeBlock` y `SQL_LANGS`; se mueven)
+
+> **Nota de secuencia:** esta task NO toca `chat-tab.tsx`. Copia (no mueve) la
+> lógica de `CodeBlock`/`SQL_LANGS` a `sql-code-block.tsx`. Habrá duplicación
+> transitoria hasta la Task 5, que borra las copias viejas de `chat-tab.tsx` y
+> hace todo el wiring. Así cada task deja el build en verde.
 
 **Interfaces:**
 - Consumes: nada nuevo. Reusa `SqlEditor`, `Button`, `scc`, `SupportedDialect` (ya importados por chat-tab).
@@ -356,9 +360,9 @@ git commit -m "feat(ai): sanitizador del AST de MDX (sin JS ejecutable del model
   - `sql-code-block.tsx`: `SQL_LANGS: Set<string>`, `SqlCodeBlock({ code, dialect }: { code: string; dialect: SupportedDialect })`.
   - `mdx-catalog.tsx`: `CATALOG_NAMES: Set<string>` (vacío), `makeMdxComponents(dialect: SupportedDialect): Record<string, React.ComponentType<any>>`.
 
-- [ ] **Step 1: Crear `sql-code-block.tsx` (mover desde chat-tab)**
+- [ ] **Step 1: Crear `sql-code-block.tsx` (copiar la lógica desde chat-tab, sin borrar el original)**
 
-Create `src/components/gui/tabs/chat-mdx/sql-code-block.tsx` con el contenido de `CodeBlock` (chat-tab.tsx:81-118) y `SQL_LANGS` (chat-tab.tsx:122-133), renombrando `CodeBlock`→`SqlCodeBlock` y exportando ambos:
+Create `src/components/gui/tabs/chat-mdx/sql-code-block.tsx` con el contenido de `CodeBlock` (chat-tab.tsx:81-118) y `SQL_LANGS` (chat-tab.tsx:122-133), renombrando `CodeBlock`→`SqlCodeBlock` y exportando ambos. No borres el original de `chat-tab.tsx` (eso lo hace la Task 5):
 ```tsx
 "use client";
 import SqlEditor from "@/components/gui/sql-editor";
@@ -482,20 +486,23 @@ export function makeMdxComponents(
 }
 ```
 
-- [ ] **Step 3: Quitar `CodeBlock` y `SQL_LANGS` de `chat-tab.tsx`**
+- [ ] **Step 3: (sin cambios en `chat-tab.tsx`)**
 
-En `src/components/gui/tabs/chat-tab.tsx`, borrar la función `CodeBlock` (líneas 81-118) y la constante `SQL_LANGS` (líneas 122-133). (En la Task 5 se reemplaza el uso en `AssistantMessage`; por ahora el archivo puede quedar con referencias rotas — lo cierra la Task 5. Para no romper el build entre tareas, ejecutar Task 3 y Task 5 juntas si se compila en el medio.)
+`chat-tab.tsx` NO se toca en esta task. La duplicación transitoria de
+`CodeBlock`/`SQL_LANGS` (una copia vieja en `chat-tab.tsx`, la nueva en
+`sql-code-block.tsx`) es intencional y la resuelve la Task 5.
 
 - [ ] **Step 4: Typecheck del catálogo**
 
-Run: `npx tsc --noEmit --skipLibCheck 2>&1 | grep -E "chat-mdx|chat-tab" | head`
-Expected: puede reportar los usos rotos de `CodeBlock`/`SQL_LANGS` en `chat-tab.tsx` (se resuelven en Task 5); no debe reportar errores dentro de `chat-mdx/`.
+Run: `npx tsc --noEmit --skipLibCheck 2>&1 | grep -E "chat-mdx" | head`
+Expected: sin errores dentro de `chat-mdx/`. El build global sigue verde
+(no se rompió nada en `chat-tab.tsx`).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/gui/tabs/chat-mdx/sql-code-block.tsx src/components/gui/tabs/chat-mdx/mdx-catalog.tsx src/components/gui/tabs/chat-tab.tsx
-git commit -m "feat(ai): catalogo markdown MDX + mueve el bloque SQL a chat-mdx"
+git add src/components/gui/tabs/chat-mdx/sql-code-block.tsx src/components/gui/tabs/chat-mdx/mdx-catalog.tsx
+git commit -m "feat(ai): catalogo markdown MDX + bloque SQL en chat-mdx"
 ```
 
 ---
@@ -694,13 +701,15 @@ function AssistantMessage({
 
 - [ ] **Step 2: Quitar el parser muerto y agregar el import**
 
-En `chat-tab.tsx`:
-- Borrar `type MessageSegment` (líneas 40-42) y `function parseMessageSegments` (líneas 46-79) — ya no se usan.
-- Agregar el import cerca de los otros imports locales:
+En `chat-tab.tsx`, borrar todo lo que quedó muerto (ya reencarnado en `chat-mdx/`):
+- `type MessageSegment` y `function parseMessageSegments`.
+- La función `CodeBlock` y la constante `SQL_LANGS` (las copias viejas; la versión viva es `SqlCodeBlock` en `sql-code-block.tsx`).
+
+Agregar el import cerca de los otros imports locales:
 ```tsx
 import { MdxRenderer } from "./chat-mdx/mdx-renderer";
 ```
-- Quitar imports que quedaron sin uso (`SqlEditor`, `scc`, `Copy`, `ArrowSquareOut`, `toast`, `useCallback` si ya no se usan en el archivo). Verificar con el lint del Step 4.
+Quitar imports que quedaron sin uso tras los borrados (`SqlEditor`, `scc`, `Copy`, `ArrowSquareOut`, `toast`, `useCallback`, y cualquier ícono que solo usaba `CodeBlock`, si ya no se usan en el archivo). Verificar con el lint del Step 4.
 
 - [ ] **Step 3: Pasar `streaming` en el call site de `AssistantMessage`**
 
