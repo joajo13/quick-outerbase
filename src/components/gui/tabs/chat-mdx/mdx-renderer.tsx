@@ -3,6 +3,7 @@ import { evaluate } from "@mdx-js/mdx";
 import { SupportedDialect } from "@/drivers/base-driver";
 import { Component, ReactNode, useEffect, useMemo, useState } from "react";
 import * as runtime from "react/jsx-runtime";
+import remarkGfm from "remark-gfm";
 import { CATALOG_NAMES, makeMdxComponents } from "./mdx-catalog";
 import { sanitizeMdxPlugin } from "./mdx-sanitize";
 
@@ -40,8 +41,13 @@ export function MdxRenderer({
 }) {
   const [Content, setContent] = useState<MDXContent | null>(null);
   const [failed, setFailed] = useState(false);
+  // remarkGfm habilita tablas, tachado, autolinks y checklists del markdown que
+  // el modelo escribe a mano (MDX no los trae por defecto). Va ANTES del
+  // sanitizador: genera nodos mdast estándar (table, delete, link…) que el
+  // sanitizador deja pasar por su rama genérica; los autolinks caen en el
+  // override `a` con href saneado.
   const remarkPlugins = useMemo(
-    () => [sanitizeMdxPlugin(CATALOG_NAMES)],
+    () => [remarkGfm, sanitizeMdxPlugin(CATALOG_NAMES)],
     []
   );
   const components = useMemo(() => makeMdxComponents(dialect), [dialect]);

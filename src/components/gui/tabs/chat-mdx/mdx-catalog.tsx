@@ -76,6 +76,25 @@ export function makeMdxComponents(
         />
       );
     },
+    // Estilos para las tablas markdown (GFM). Aplican a los nodos `table`/`th`/
+    // `td` que genera remark-gfm desde la sintaxis de pipes. Un `<table>` escrito
+    // como JSX por el modelo NO llega acá: `table` no está en CATALOG_NAMES, así
+    // que el sanitizador lo degrada. Por eso las props vienen de gfm (p. ej. el
+    // align de columna vía `style`), no de atributos arbitrarios del modelo.
+    table: (props: { children?: React.ReactNode }) => (
+      <div className="my-2 overflow-x-auto rounded-panel border">
+        <table {...props} className="w-full border-collapse text-xs" />
+      </div>
+    ),
+    thead: (props: { children?: React.ReactNode }) => (
+      <thead {...props} className="bg-neutral-50 dark:bg-neutral-950" />
+    ),
+    th: (props: { children?: React.ReactNode }) => (
+      <th {...props} className="border-b px-2 py-1 text-left font-medium" />
+    ),
+    td: (props: { children?: React.ReactNode }) => (
+      <td {...props} className="border-b px-2 py-1 align-top" />
+    ),
     // SEGURIDAD: el sistema es seguro porque cada componente del catálogo
     // desestructura props nombrados y NUNCA hace spread ({...props}) sobre un
     // elemento del DOM. El sanitizador filtra atributos por TIPO (solo strings

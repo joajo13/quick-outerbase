@@ -13,6 +13,17 @@ test("renderiza markdown estándar (negrita)", async () => {
   );
 });
 
+test("renderiza una tabla markdown (GFM) como <table>, no texto plano", async () => {
+  const md = "| id | nombre |\n|----|--------|\n| 1 | Ana |\n| 2 | Beto |";
+  render(<MdxRenderer content={md} dialect={dialect} />);
+  // Sin remark-gfm, "nombre" quedaría dentro de un <p> con los pipes crudos
+  // ("| id | nombre |") y este getByText fallaría. Con gfm es una celda real.
+  await waitFor(() => expect(screen.getByText("nombre")).toBeInTheDocument());
+  expect(screen.getByText("nombre").closest("table")).toBeTruthy();
+  expect(screen.getByText("Ana")).toBeInTheDocument();
+  expect(screen.getByText("Beto")).toBeInTheDocument();
+});
+
 test("no ejecuta JS del modelo: {globalThis.__pwned = true} se descarta", async () => {
   (globalThis as any).__pwned = undefined;
   render(
