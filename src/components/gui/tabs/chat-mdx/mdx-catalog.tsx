@@ -1,0 +1,63 @@
+"use client";
+import { SupportedDialect } from "@/drivers/base-driver";
+import { SqlCodeBlock, SQL_LANGS } from "./sql-code-block";
+
+// Whitelist de componentes que el MODELO puede emitir. En Fase 0 está vacía:
+// solo markdown estándar. Las fases 1-4 la irán poblando (Callout, Kpi,
+// SqlBlock, QueryResult, Chart).
+export const CATALOG_NAMES = new Set<string>();
+
+// Override del code fence: SQL → SqlCodeBlock; el resto (y el inline) → <code>.
+// MDX renderiza fenced code como <pre><code class="language-xxx">. Con `pre`
+// passthrough, el estilo de bloque lo maneja este componente.
+function CodeOverride({
+  className,
+  children,
+  dialect,
+}: {
+  className?: string;
+  children?: React.ReactNode;
+  dialect: SupportedDialect;
+}) {
+  const lang = /language-(\w+)/.exec(className ?? "")?.[1]?.toLowerCase() ?? "";
+  const isBlock = Boolean(className);
+  const code = String(children ?? "").replace(/\n$/, "");
+
+  if (isBlock && SQL_LANGS.has(lang)) {
+    return <SqlCodeBlock code={code} dialect={dialect} />;
+  }
+  if (isBlock) {
+    return (
+      <pre className="my-2 overflow-auto rounded-panel border bg-neutral-50 p-2 text-xs dark:bg-neutral-950">
+        <code>{children}</code>
+      </pre>
+    );
+  }
+  return (
+    <code className="rounded bg-neutral-100 px-1 py-0.5 text-xs dark:bg-neutral-800">
+      {children}
+    </code>
+  );
+}
+
+// Componentes que se pasan a <Content components={...} />. Incluye los overrides
+// de markdown (con dialect cerrado por closure) y, más adelante, los del
+// catálogo del modelo.
+export function makeMdxComponents(
+  dialect: SupportedDialect
+): Record<string, React.ComponentType<any>> {
+  return {
+    pre: (props: { children?: React.ReactNode }) => <>{props.children}</>,
+    code: (props: { className?: string; children?: React.ReactNode }) => (
+      <CodeOverride {...props} dialect={dialect} />
+    ),
+    a: (props: { href?: string; children?: React.ReactNode }) => (
+      <a
+        {...props}
+        target="_blank"
+        rel="noreferrer"
+        className="underline underline-offset-2"
+      />
+    ),
+  };
+}
