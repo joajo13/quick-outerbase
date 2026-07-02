@@ -7,5 +7,6 @@ export const MDX_COMPONENTS_PROMPT = [
   "Además de markdown, podés usar estos componentes (escribilos como JSX, con atributos entre comillas):",
   '- <Callout type="info|warn|tip|error" title="opcional">texto markdown</Callout> — para destacar una nota, advertencia o tip.',
   '- <Kpi label="etiqueta" value="valor" hint="opcional" /> — para resaltar una métrica.',
+  '- <SqlBlock sql="SELECT ..." /> — para mostrar una query SQL propuesta (read-only, con botón para abrirla en el editor). Para SQL largo o multilínea, usá un bloque ```sql en su lugar.',
   "No uses expresiones {…} en los atributos (solo strings). No inventes otros componentes.",
 ].join("\n");

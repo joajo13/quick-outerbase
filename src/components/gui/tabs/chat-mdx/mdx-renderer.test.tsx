@@ -75,3 +75,13 @@ test("renderiza un componente whitelisted (Callout) al cerrar el stream", async 
   );
   await waitFor(() => expect(screen.getByText("probando")).toBeInTheDocument());
 });
+
+test("renderiza <SqlBlock sql=...> con el SQL provisto", async () => {
+  render(
+    <MdxRenderer content={'<SqlBlock sql="SELECT 1" />'} dialect={dialect} />
+  );
+  // SqlCodeBlock monta el editor read-only + botón "Abrir en editor".
+  await waitFor(() =>
+    expect(screen.getByText("Abrir en editor")).toBeInTheDocument()
+  );
+});

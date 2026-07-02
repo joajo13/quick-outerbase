@@ -7,7 +7,7 @@ import { Kpi } from "./kpi";
 // Whitelist de componentes que el MODELO puede emitir. En Fase 0 está vacía:
 // solo markdown estándar. Las fases 1-4 la irán poblando (Callout, Kpi,
 // SqlBlock, QueryResult, Chart).
-export const CATALOG_NAMES = new Set<string>(["Callout", "Kpi"]);
+export const CATALOG_NAMES = new Set<string>(["Callout", "Kpi", "SqlBlock"]);
 
 // Override del code fence: SQL → SqlCodeBlock; el resto (y el inline) → <code>.
 // MDX renderiza fenced code como <pre><code class="language-xxx">. Con `pre`
@@ -74,6 +74,12 @@ export function makeMdxComponents(
     ),
     Kpi: (props: { label?: string; value?: string; hint?: string }) => (
       <Kpi {...props} />
+    ),
+    SqlBlock: (props: { sql?: string; children?: React.ReactNode }) => (
+      <SqlCodeBlock
+        code={String(props.sql ?? props.children ?? "").trim()}
+        dialect={dialect}
+      />
     ),
   };
 }
