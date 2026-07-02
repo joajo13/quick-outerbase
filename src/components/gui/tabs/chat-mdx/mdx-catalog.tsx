@@ -4,14 +4,16 @@ import { SqlCodeBlock, SQL_LANGS } from "./sql-code-block";
 import { Callout } from "./callout";
 import { Kpi } from "./kpi";
 import { QueryResult } from "./query-result";
+import { Chart } from "./chart";
 
 // Whitelist de componentes que el MODELO puede emitir. Implementados: Callout,
-// Kpi, SqlBlock y QueryResult. Próximas fases suman más (ej. Chart).
+// Kpi, SqlBlock, QueryResult y Chart.
 export const CATALOG_NAMES = new Set<string>([
   "Callout",
   "Kpi",
   "SqlBlock",
   "QueryResult",
+  "Chart",
 ]);
 
 // Override del code fence: SQL → SqlCodeBlock; el resto (y el inline) → <code>.
@@ -88,6 +90,9 @@ export function makeMdxComponents(
     ),
     QueryResult: (props: { headers?: string; rows?: string; rowCount?: string }) => (
       <QueryResult {...props} />
+    ),
+    Chart: (props: { type?: string; data?: string; x?: string; y?: string }) => (
+      <Chart {...props} />
     ),
   };
 }
