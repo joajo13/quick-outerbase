@@ -13,6 +13,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { formatCell, MAX_GRID_ROWS } from "./chat-mdx/result-grid";
 
 // Resultado de un run, en forma lista para la mini-grilla. `keys` es el nombre de
 // columna que keyea la row; `headers` es el displayName para mostrar.
@@ -34,23 +35,6 @@ export interface ChatToolCall {
   status?: "pending" | "running" | "done" | "error" | "cancelled";
   result?: ChatToolCallResult;
   error?: string;
-}
-
-// Cantidad máxima de filas que mostramos en la mini-grilla (el resto, "Abrir en editor").
-const MAX_GRID_ROWS = 100;
-
-function formatCell(value: unknown): string {
-  if (value === null || value === undefined) return "NULL";
-  if (value instanceof Uint8Array || value instanceof ArrayBuffer) return "[blob]";
-  if (typeof value === "object") {
-    try {
-      return JSON.stringify(value);
-    } catch {
-      return String(value);
-    }
-  }
-  const s = String(value);
-  return s.length > 200 ? s.slice(0, 200) + "…" : s;
 }
 
 export interface ChatToolCallCardProps {

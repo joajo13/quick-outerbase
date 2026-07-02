@@ -85,3 +85,11 @@ test("renderiza <SqlBlock sql=...> con el SQL provisto", async () => {
     expect(screen.getByText("Abrir en editor")).toBeInTheDocument()
   );
 });
+
+test("renderiza <QueryResult> como tabla al cerrar el stream", async () => {
+  render(
+    <MdxRenderer content={'<QueryResult headers=\'["id"]\' rows=\'[[7]]\' />'} dialect={dialect} />
+  );
+  await waitFor(() => expect(screen.getByText("id")).toBeInTheDocument());
+  expect(screen.getByText("7")).toBeInTheDocument();
+});

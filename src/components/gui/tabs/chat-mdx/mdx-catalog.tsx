@@ -3,11 +3,16 @@ import { SupportedDialect } from "@/drivers/base-driver";
 import { SqlCodeBlock, SQL_LANGS } from "./sql-code-block";
 import { Callout } from "./callout";
 import { Kpi } from "./kpi";
+import { QueryResult } from "./query-result";
 
-// Whitelist de componentes que el MODELO puede emitir. En Fase 0 está vacía:
-// solo markdown estándar. Las fases 1-4 la irán poblando (Callout, Kpi,
-// SqlBlock, QueryResult, Chart).
-export const CATALOG_NAMES = new Set<string>(["Callout", "Kpi", "SqlBlock"]);
+// Whitelist de componentes que el MODELO puede emitir. Implementados: Callout,
+// Kpi, SqlBlock y QueryResult. Próximas fases suman más (ej. Chart).
+export const CATALOG_NAMES = new Set<string>([
+  "Callout",
+  "Kpi",
+  "SqlBlock",
+  "QueryResult",
+]);
 
 // Override del code fence: SQL → SqlCodeBlock; el resto (y el inline) → <code>.
 // MDX renderiza fenced code como <pre><code class="language-xxx">. Con `pre`
@@ -80,6 +85,9 @@ export function makeMdxComponents(
         code={String(props.sql ?? props.children ?? "").trim()}
         dialect={dialect}
       />
+    ),
+    QueryResult: (props: { headers?: string; rows?: string; rowCount?: string }) => (
+      <QueryResult {...props} />
     ),
   };
 }
