@@ -51,13 +51,21 @@ export function makeMdxComponents(
     code: (props: { className?: string; children?: React.ReactNode }) => (
       <CodeOverride {...props} dialect={dialect} />
     ),
-    a: (props: { href?: string; children?: React.ReactNode }) => (
-      <a
-        {...props}
-        target="_blank"
-        rel="noreferrer"
-        className="underline underline-offset-2"
-      />
-    ),
+    a: (props: { href?: string; children?: React.ReactNode }) => {
+      // React 19 bloquea `javascript:` en href, pero no `data:` ni `vbscript:`
+      // (ni otros esquemas raros). Como esto renderiza contenido generado por
+      // el modelo, sólo permitimos esquemas seguros conocidos; si no matchea,
+      // se descarta el href y el link queda sin navegar (pero visible).
+      const safe = /^(https?:|mailto:|\/|#)/i.test(props.href ?? "");
+      return (
+        <a
+          {...props}
+          href={safe ? props.href : undefined}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="underline underline-offset-2"
+        />
+      );
+    },
   };
 }

@@ -36,3 +36,35 @@ test("mientras streaming muestra texto plano (no compila componentes)", () => {
   // En texto plano el "# titulo" se muestra crudo (no como <h1>).
   expect(screen.getByText("# titulo")).toBeInTheDocument();
 });
+
+// Regresión de seguridad (Fix 1): React 19 bloquea `javascript:` en href, pero
+// no `data:` (que puede abrir un documento con <script> en su propio origen).
+// El override de `a` en mdx-catalog.tsx sólo permite esquemas seguros; para
+// cualquier otro, el href se descarta y el link queda sin navegar.
+test("no deja navegable un link con href data: (bloquea data:text/html con script)", async () => {
+  render(
+    <MdxRenderer
+      content={"[click](data:text/html,<script>alert(1)</script>)"}
+      dialect={dialect}
+    />
+  );
+  await waitFor(() => expect(screen.getByText("click")).toBeInTheDocument());
+  const link = screen.getByText("click").closest("a");
+  expect(link).not.toBeNull();
+  const href = link?.getAttribute("href");
+  expect(!href || !href.startsWith("data:")).toBe(true);
+});
+
+test("no deja navegable un link con href javascript: (bloqueado también a nivel mdx-catalog)", async () => {
+  render(
+    <MdxRenderer
+      content={"[click](javascript:alert(1))"}
+      dialect={dialect}
+    />
+  );
+  await waitFor(() => expect(screen.getByText("click")).toBeInTheDocument());
+  const link = screen.getByText("click").closest("a");
+  expect(link).not.toBeNull();
+  const href = link?.getAttribute("href");
+  expect(!href || !href.startsWith("javascript:")).toBe(true);
+});
