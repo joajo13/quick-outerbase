@@ -1,20 +1,16 @@
 "use client";
-import SqlEditor from "@/components/gui/sql-editor";
 import { Button } from "@/components/ui/button";
 import { useStudioContext } from "@/context/driver-provider";
-import { scc } from "@/core/command";
 import { SupportedDialect } from "@/drivers/base-driver";
 import { cn } from "@/lib/utils";
 import {
   ArrowsInSimple,
-  ArrowSquareOut,
   ArrowsOutSimple,
   ArrowUp,
   CaretDown,
   CaretRight,
   ChatCircle,
   CircleNotch,
-  Copy,
   Key,
   Lightning,
   Play,
@@ -25,7 +21,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { MdxRenderer } from "./chat-mdx/mdx-renderer";
 import { useChat, useChatLayout } from "./chat-provider";
 import ChatModelControls from "./chat-model-controls";
 import ChatShimmer from "./chat-shimmer";
@@ -34,148 +30,18 @@ import ChatToolCallCard, { ChatToolCall } from "./chat-tool-call-card";
 // ToolCall en la UI: el tipo lo define la card (lleva sql/estado/resultado del run).
 type ToolCall = ChatToolCall;
 
-// Segmento de un mensaje del assistant: o bien prosa (texto) o un bloque de
-// código fenced (```lang ... ```). No hay markdown renderer en el bundle vivo,
-// así que parseamos los fenced blocks a mano y renderizamos el resto como texto.
-type MessageSegment =
-  | { type: "text"; content: string }
-  | { type: "code"; language: string; content: string };
-
-// Parser de fenced code blocks. Divide el texto en segmentos de prosa y código.
-// Captura el lenguaje opcional luego de los backticks de apertura.
-function parseMessageSegments(text: string): MessageSegment[] {
-  const segments: MessageSegment[] = [];
-  const fenceRegex = /```([\w-]*)\n?([\s\S]*?)```/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = fenceRegex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      segments.push({
-        type: "text",
-        content: text.slice(lastIndex, match.index),
-      });
-    }
-
-    segments.push({
-      type: "code",
-      language: (match[1] || "sql").toLowerCase(),
-      content: match[2].replace(/\n$/, ""),
-    });
-
-    lastIndex = fenceRegex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    segments.push({ type: "text", content: text.slice(lastIndex) });
-  }
-
-  // Si no había ningún fenced block, devolvemos el texto completo como prosa.
-  if (segments.length === 0) {
-    segments.push({ type: "text", content: text });
-  }
-
-  return segments;
-}
-
-function CodeBlock({
-  code,
-  dialect,
-}: {
-  code: string;
-  dialect: SupportedDialect;
-}) {
-  const onCopy = useCallback(() => {
-    window.navigator.clipboard
-      .writeText(code)
-      .then(() => toast.success("SQL copiado al portapapeles"))
-      .catch(() => toast.error("No se pudo copiar"));
-  }, [code]);
-
-  const onOpenInEditor = useCallback(() => {
-    // Abre un tab de query NORMAL (no guardado) precargado con el SQL generado.
-    // NO se ejecuta automáticamente: el usuario decide cuándo correrlo.
-    scc.tabs.openBuiltinQuery({ name: "From Chat", initialCode: code });
-  }, [code]);
-
-  return (
-    <div className="my-2 overflow-hidden rounded-panel border">
-      <div className="max-h-[300px] overflow-auto bg-neutral-50 dark:bg-neutral-950">
-        <SqlEditor value={code} dialect={dialect} readOnly />
-      </div>
-      <div className="flex gap-2 border-t bg-neutral-50 p-2 dark:bg-neutral-950">
-        <Button variant="outline" size="sm" onClick={onOpenInEditor}>
-          <ArrowSquareOut className="mr-1.5 h-4 w-4" />
-          Abrir en editor
-        </Button>
-        <Button variant="outline" size="sm" onClick={onCopy}>
-          <Copy className="mr-1.5 h-4 w-4" />
-          Copiar
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// Lenguajes que tratamos como SQL → van al SqlEditor con "Abrir en editor".
-// Cualquier otro (json/bash/python/text…) se muestra como texto plano.
-const SQL_LANGS = new Set([
-  "sql",
-  "postgres",
-  "postgresql",
-  "psql",
-  "plpgsql",
-  "mysql",
-  "mariadb",
-  "sqlite",
-  "tsql",
-  "",
-]);
-
 function AssistantMessage({
   content,
   dialect,
+  streaming,
 }: {
   content: string;
   dialect: SupportedDialect;
+  streaming?: boolean;
 }) {
-  const segments = parseMessageSegments(content);
-
   return (
     <div className="flex flex-col">
-      {segments.map((segment, index) => {
-        if (segment.type === "code") {
-          // Solo SQL va al editor; otros lenguajes como bloque de texto plano
-          // (sin "Abrir en editor", que no tendría sentido para no-SQL).
-          if (!SQL_LANGS.has(segment.language)) {
-            return (
-              <pre
-                key={index}
-                className="my-2 overflow-auto rounded-panel border bg-neutral-50 p-2 text-xs dark:bg-neutral-950"
-              >
-                <code>{segment.content}</code>
-              </pre>
-            );
-          }
-
-          return (
-            <CodeBlock
-              key={index}
-              code={segment.content}
-              dialect={dialect}
-            />
-          );
-        }
-
-        const trimmed = segment.content.trim();
-        if (!trimmed) return null;
-
-        return (
-          <div key={index} className="text-sm whitespace-pre-wrap">
-            {segment.content}
-          </div>
-        );
-      })}
+      <MdxRenderer content={content} dialect={dialect} streaming={streaming} />
     </div>
   );
 }
@@ -642,6 +508,7 @@ export default function ChatPanel({
                         key={i}
                         content={part.content}
                         dialect={dialect}
+                        streaming={message.streaming}
                       />
                     );
                   }
