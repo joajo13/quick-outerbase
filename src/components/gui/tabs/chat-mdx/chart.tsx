@@ -20,6 +20,11 @@ const TYPES = new Set<ChartType>(["bar", "line", "pie"]);
 // Paleta fija (evita depender de theme runtime). Suficiente para charts de chat.
 const COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#14b8a6"];
 
+// Cantidad máxima de puntos que le pasamos a recharts. Sin este límite, un
+// array gigante (dentro de la ventana de salida del modelo) montaría miles de
+// nodos SVG y congelaría la tab.
+const MAX_CHART_POINTS = 200;
+
 function parseData(raw: string | undefined): Record<string, unknown>[] | null {
   if (raw == null) return null;
   try {
@@ -53,12 +58,13 @@ export function Chart({
   const kind = (TYPES.has(type as ChartType) ? type : "bar") as ChartType;
   const xKey = x ?? "name";
   const yKey = y ?? "value";
+  const points = parsed.slice(0, MAX_CHART_POINTS);
 
   return (
     <div className="my-2 h-64 w-full rounded-panel border p-2">
       <ResponsiveContainer width="100%" height="100%">
         {kind === "line" ? (
-          <LineChart data={parsed}>
+          <LineChart data={points}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
             <XAxis dataKey={xKey} fontSize={11} />
             <YAxis fontSize={11} />
@@ -68,14 +74,14 @@ export function Chart({
         ) : kind === "pie" ? (
           <PieChart>
             <Tooltip />
-            <Pie data={parsed} dataKey={yKey} nameKey={xKey} outerRadius="80%" label>
-              {parsed.map((_, i) => (
+            <Pie data={points} dataKey={yKey} nameKey={xKey} outerRadius="80%" label>
+              {points.map((_, i) => (
                 <Cell key={i} fill={COLORS[i % COLORS.length]} />
               ))}
             </Pie>
           </PieChart>
         ) : (
-          <BarChart data={parsed}>
+          <BarChart data={points}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
             <XAxis dataKey={xKey} fontSize={11} />
             <YAxis fontSize={11} />

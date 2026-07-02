@@ -31,3 +31,12 @@ test("type desconocido cae a bar sin romper", () => {
   render(<Chart type="bogus" data='[{"name":"a","value":1}]' x="name" y="value" />);
   expect(screen.queryByText(/no se pudo/i)).not.toBeInTheDocument();
 });
+
+test("con más de 200 puntos igual renderiza el chart (cap no rompe el render)", () => {
+  const many = Array.from({ length: 500 }, (_, i) => ({ name: `p${i}`, value: i }));
+  const { container } = render(
+    <Chart type="bar" data={JSON.stringify(many)} x="name" y="value" />
+  );
+  expect(screen.queryByText(/no se pudo/i)).not.toBeInTheDocument();
+  expect(container.querySelector(".recharts-responsive-container")).toBeTruthy();
+});

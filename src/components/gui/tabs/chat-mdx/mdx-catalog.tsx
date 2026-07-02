@@ -76,6 +76,13 @@ export function makeMdxComponents(
         />
       );
     },
+    // SEGURIDAD: el sistema es seguro porque cada componente del catálogo
+    // desestructura props nombrados y NUNCA hace spread ({...props}) sobre un
+    // elemento del DOM. El sanitizador filtra atributos por TIPO (solo strings
+    // literales), no por nombre — un `onClick="..."` string podría sobrevivir
+    // el AST, pero es inocuo mientras ningún componente lo reenvíe al DOM.
+    // NUNCA agregues acá un componente que haga {...props} sobre un elemento
+    // DOM sin sanitizar.
     Callout: (props: { type?: string; title?: string; children?: React.ReactNode }) => (
       <Callout {...props} />
     ),
