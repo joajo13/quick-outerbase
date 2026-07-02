@@ -1,4 +1,5 @@
 import { generateId } from "@/lib/generate-id";
+import { MDX_COMPONENTS_PROMPT } from "@/components/gui/tabs/chat-mdx/mdx-prompt";
 import {
   BaseDriver,
   DatabaseSchemas,
@@ -143,6 +144,10 @@ ${dynamoClosing}`;
       );
     } else {
       guidance.push("Only return SQL code");
+    }
+
+    if (option.conversational) {
+      guidance.push(MDX_COMPONENTS_PROMPT);
     }
 
     return guidance.join(" ");

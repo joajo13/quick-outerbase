@@ -1,0 +1,11 @@
+// Vocabulario de componentes MDX que el modelo puede emitir en el chat.
+// Se inyecta en el system prompt (getSystemContent). Importante: los atributos
+// van como STRINGS literales (el sanitizador elimina expresiones {…}); los que
+// llevan datos estructurados (headers/rows/data) los reciben como JSON dentro
+// del string. Describir SOLO los componentes que existen en el catálogo.
+export const MDX_COMPONENTS_PROMPT = [
+  "Además de markdown, podés usar estos componentes (escribilos como JSX, con atributos entre comillas):",
+  '- <Callout type="info|warn|tip|error" title="opcional">texto markdown</Callout> — para destacar una nota, advertencia o tip.',
+  '- <Kpi label="etiqueta" value="valor" hint="opcional" /> — para resaltar una métrica.',
+  "No uses expresiones {…} en los atributos (solo strings). No inventes otros componentes.",
+].join("\n");

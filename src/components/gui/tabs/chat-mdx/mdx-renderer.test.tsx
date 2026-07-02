@@ -68,3 +68,10 @@ test("no deja navegable un link con href javascript: (bloqueado también a nivel
   const href = link?.getAttribute("href");
   expect(!href || !href.startsWith("javascript:")).toBe(true);
 });
+
+test("renderiza un componente whitelisted (Callout) al cerrar el stream", async () => {
+  render(
+    <MdxRenderer content={'<Callout type="tip">probando</Callout>'} dialect={dialect} />
+  );
+  await waitFor(() => expect(screen.getByText("probando")).toBeInTheDocument());
+});
