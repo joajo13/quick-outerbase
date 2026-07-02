@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom";
 import crypto from "crypto";
 
 Object.defineProperty(window, "crypto", {

@@ -32,6 +32,9 @@ const overrideJestConfig = async (): Promise<Config> => {
   // La constelación de @mdx-js/mdx (unified/micromark/mdast/hast/estree) es ESM
   // puro; hay que transpilarla con SWC en Jest. Usamos prefijos con wildcard
   // para cubrir la familia sin enumerar cada paquete transitivo.
+  // lucide-react entra por la misma razón: el catálogo MDX (Task 3) arrastra
+  // componentes de la app (SqlCodeBlock → scc → mass-drop-table → Toolbar)
+  // que importan iconos de lucide-react, cuyo build por defecto es ESM puro.
   c.transformIgnorePatterns = [
     "/node_modules/(?!(" +
       [
@@ -48,6 +51,7 @@ const overrideJestConfig = async (): Promise<Config> => {
         "is-alphabetical", "is-alphanumerical", "is-decimal", "is-hexadecimal",
         "parse-entities", "character-reference-invalid",
         "collapse-white-space", "trim-lines", "@ungap/structured-clone",
+        "lucide-react",
       ].join("|") +
       "))",
   ];
