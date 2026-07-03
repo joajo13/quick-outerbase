@@ -11,6 +11,7 @@ import {
   CaretRight,
   ChatCircle,
   CircleNotch,
+  Copy,
   Key,
   Lightning,
   Play,
@@ -21,6 +22,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { MdxRenderer } from "./chat-mdx/mdx-renderer";
 import { useChat, useChatLayout } from "./chat-provider";
 import ChatModelControls from "./chat-model-controls";
@@ -39,9 +41,34 @@ function AssistantMessage({
   dialect: SupportedDialect;
   streaming?: boolean;
 }) {
+  // Copia la respuesta cruda (markdown/MDX) al portapapeles. Se ofrece recién
+  // cuando el mensaje terminó de streamear y tiene contenido.
+  const onCopy = useCallback(() => {
+    window.navigator.clipboard
+      .writeText(content)
+      .then(() => toast.success("Respuesta copiada al portapapeles"))
+      .catch(() => toast.error("No se pudo copiar"));
+  }, [content]);
+
+  const canCopy = !streaming && content.trim().length > 0;
+
   return (
-    <div className="flex flex-col">
+    <div className="group flex flex-col">
       <MdxRenderer content={content} dialect={dialect} streaming={streaming} />
+      {canCopy ? (
+        <div className="mt-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onCopy}
+            className="h-7 px-2 text-xs"
+            title="Copiar respuesta"
+          >
+            <Copy className="mr-1 h-3.5 w-3.5" />
+            Copiar
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
